@@ -1,0 +1,22 @@
+{
+  "policy_id": "sample-ceo-office-v1",
+  "version": "0.1",
+  "default_decision": "AMBER",
+  "tools": {
+    "allow": ["calendar.read", "drive.read", "web.search", "draft.create"],
+    "require_approval": ["email.send", "social.post", "payment.create", "file.delete"],
+    "deny": ["secret.read", "iam.grant", "db.drop"]
+  },
+  "budgets": { "max_cost_usd_per_action": 0.50, "max_cost_usd_per_day": 20.00, "warn_ratio": 0.8 },
+  "limits": { "max_attempts": 3, "max_runtime_seconds": 120, "max_tool_calls_per_task": 20 },
+  "sensitive_patterns": ["email", "phone_kr", "card_number", "resident_id_kr", "api_key"],
+  "approval": {
+    "channel": "app",
+    "approver_roles": ["owner"],
+    "required_for": ["email.send", "payment.create", "file.delete", "social.post"]
+  },
+  "audit": {
+    "required_fields": ["trace_id", "actor", "intent", "tool", "decision", "approval", "cost", "result"],
+    "retention_days": 1825
+  }
+}

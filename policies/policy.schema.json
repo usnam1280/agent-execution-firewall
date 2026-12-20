@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usnam1280.github.io/agent-execution-firewall/policies/policy.schema.json",
+  "title": "agent-execution-firewall policy",
+  "description": "Structure of a policy file read by validator.py. Draft 2020-12 JSON Schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_id",
+    "version",
+    "default_decision",
+    "tools",
+    "budgets",
+    "limits",
+    "sensitive_patterns",
+    "approval",
+    "audit"
+  ],
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identifier for this policy, echoed in every decision."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
+      "description": "Policy version, e.g. 0.1 or 0.1.0."
+    },
+    "default_decision": {
+      "enum": ["YELLOW", "AMBER", "RED"],
+      "description": "Decision applied to a tool that is on no list. GREEN is not allowed: an unlisted tool never auto-runs."
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow", "require_approval", "deny"],
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Tool name globs that may run without approval (subject to the other rules)."
+        },
+        "require_approval": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Tool name globs that wait for human approval (AMBER)."
+        },
+        "deny": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Tool name globs that are always blocked (RED)."
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_cost_usd_per_action", "max_cost_usd_per_day", "warn_ratio"],
+      "properties": {
+        "max_cost_usd_per_action": { "type": "number", "minimum": 0 },
+        "max_cost_usd_per_day": { "type": "number", "minimum": 0 },
+        "warn_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Share of a budget above which the action is YELLOW (logged for review)."
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_attempts", "max_runtime_seconds", "max_tool_calls_per_task"],
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1 },
+        "max_runtime_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "max_tool_calls_per_task": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sensitive_patterns": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["email", "phone_kr", "card_number", "resident_id_kr", "api_key"]
+      },
+      "description": "Named patterns checked against the action's intent and arguments (rule R-03)."
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "approver_roles", "required_for"],
+      "properties": {
+        "channel": { "type": "string", "minLength": 1, "description": "Where the approval request is shown, e.g. app, email, slack." },
+        "approver_roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "required_for": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Tool name globs that must go through the approval flow."
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required_fields", "retention_days"],
+      "properties": {
+        "required_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Fields every execution record must carry (who, what, why, who approved, cost, result)."
+        },
+        "retention_days": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
